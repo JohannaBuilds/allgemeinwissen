@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wissen">
+<meta name="theme-color" content="#6b1730">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Allgemeinwissen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15121a);--ink:light-dark(#1b1418,#f1eaee);--mute:light-dark(#6a5f65,#b5a9b0);--wine:light-dark(#6b1730,#4a1022);--wine-ink:#fff;--acc:#f0b429;--panel:light-dark(#f6f1f3,#211b25);--line:light-dark(#e4dade,#3a3040);--ok:light-dark(#1f7a4d,#5fd39a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;line-height:1.08;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--wine);color:var(--wine-ink);padding:calc(28px + env(safe-area-inset-top)) 0 0}
+.wrap{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+html{background:var(--wine)}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:6px 0 18px;opacity:.85;max-width:60ch}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-bottom:18px}
+.stats b{display:block;font:700 26px/1 "Source Serif 4",serif;color:var(--acc)}
+.stats span{font-size:13px;opacity:.85}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;padding:12px 18px;min-height:44px;font-weight:600;color:#fff;opacity:.75;border-radius:10px 10px 0 0}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Allgemeinwissen</h1>
+    <p>Quizze und Lesetexte zu Geschichte, Politik, Wirtschaft, Philosophie, Geografie, Technik und deinem Spezialthema: KI und Arbeitsmarkt.</p>
+    <div class="stats" id="stats"></div>
+    <nav role="tablist">
+      <button role="tab" id="tab-quiz" aria-selected="true">Quizze</button>
+      <button role="tab" id="tab-read" aria-selected="false">Lesen</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:24px 0 calc(60px + env(safe-area-inset-bottom))}
+main,body{background:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;text-align:left;display:flex;flex-direction:column;gap:8px;min-height:150px}
+.card:hover{border-color:var(--wine)}
+.card h3{font-size:21px}
+.card .tag{font-size:13px;color:var(--mute)}
+.card .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;flex:1;margin-right:12px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.card.spec{background:var(--wine);color:#fff;border-color:var(--wine)}
+.card.spec .tag,.card.spec .foot{color:#fff;opacity:.85}
+.card.mix{border:2px dashed var(--acc)}
+.sec{font-size:22px;margin:30px 0 12px}
+.sec:first-child{margin-top:0}
+.done{color:var(--ok);font-weight:600}
+</style>
+<main class="wrap" id="app"></main>
+
+<style>
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.back{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px}
+.prog{display:flex;gap:4px;margin-bottom:22px}
+.prog i{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.prog i.r{background:var(--ok)}.prog i.w{background:var(--bad)}.prog i.c{background:var(--acc)}
+.q{font:600 clamp(22px,3.6vw,30px)/1.2 "Source Serif 4",serif;margin:0 0 20px;max-width:34ch}
+.opts{display:grid;gap:10px;max-width:680px}
+.opt{text-align:left;padding:14px 16px;min-height:52px;border:2px solid var(--line);border-radius:12px;background:var(--panel)}
+.opt:hover:not(:disabled){border-color:var(--wine)}
+.opt:disabled{cursor:default}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--panel))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+.expl{max-width:680px;margin-top:16px;padding:14px 16px;border-left:4px solid var(--acc);background:var(--panel);border-radius:0 12px 12px 0}
+.next{margin-top:18px;background:var(--wine);color:#fff;border:0;border-radius:12px;padding:12px 22px;min-height:48px;font-weight:600}
+.score{font:700 clamp(48px,10vw,80px)/1 "Source Serif 4",serif;color:var(--wine)}
+:root[data-theme=dark] .score{color:var(--acc)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .score{color:var(--acc)}}
+.review{margin-top:24px;display:grid;gap:10px;max-width:720px}
+.review div{padding:12px 14px;border-radius:10px;background:var(--panel);border-left:4px solid var(--ok);font-size:15px}
+.review div.w{border-left-color:var(--bad)}
+.review small{display:block;color:var(--mute);margin-top:4px}
+</style>
+
+<style>
+article{max-width:680px}
+article h2{font-size:clamp(28px,5vw,40px);margin:8px 0 6px}
+article .meta{color:var(--mute);font-size:14px;margin-bottom:20px}
+article p{font-size:17px;margin:0 0 16px}
+article h3{font-size:21px;margin:26px 0 8px}
+.box{background:var(--panel);border-radius:12px;padding:14px 18px;margin:22px 0}
+.box b{display:block;margin-bottom:6px}
+.box ul{margin:0;padding-left:20px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.ghost{background:none;border:2px solid var(--wine);border-radius:12px;padding:10px 18px;min-height:46px;font-weight:600}
+:root[data-theme=dark] .ghost{border-color:var(--acc)}
+.list{display:grid;gap:10px}
+.item{display:flex;gap:14px;align-items:center;text-align:left;width:100%;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);min-height:64px}
+.item:hover{border-color:var(--wine)}
+.item .t{flex:1}.item .t b{display:block;font-family:"Source Serif 4",serif;font-size:19px;line-height:1.2}
+.item .t span{font-size:13px;color:var(--mute)}
+.chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.note{font-size:13px;color:var(--mute);margin-top:30px}
+</style>
+
+<script>
+{
+const CATS=[
+{id:"gesch",name:"Geschichte",tag:"Antike bis Kalter Krieg",q:[
+["Welchen Krieg beendete der Westfälische Frieden von 1648?",["Den Dreißigjährigen Krieg","Den Siebenjährigen Krieg","Den Hundertjährigen Krieg","Den Spanischen Erbfolgekrieg"],0,"Ausgehandelt in Münster und Osnabrück. Er beendete auch den Achtzigjährigen Krieg zwischen Spanien und den Niederlanden und gilt als Geburtsstunde des Prinzips staatlicher Souveränität."],
+["Welcher Sultan eroberte 1453 Konstantinopel?",["Süleyman I.","Mehmed II.","Osman I.","Selim I."],1,"Mehmed II., „der Eroberer“, beendete damit das Byzantinische Reich. Süleyman der Prächtige regierte erst ab 1520."],
+["Welcher englische König musste 1215 die Magna Carta besiegeln?",["Richard Löwenherz","Heinrich II.","Johann Ohneland","Eduard I."],2,"Johann Ohneland wurde von aufständischen Baronen gezwungen. Die Urkunde begrenzte erstmals die Macht des Königs und gilt als frühe Wurzel des Rechtsstaats."],
+["Wer bezeichnete sich auf dem Berliner Kongress 1878 als „ehrlicher Makler“?",["Otto von Bismarck","Benjamin Disraeli","Fürst Metternich","Wilhelm II."],0,"Bismarck vermittelte nach dem Russisch-Osmanischen Krieg zwischen den Großmächten. Metternich prägte dagegen den Wiener Kongress 1815."],
+["Welches Dokument verabschiedete die französische Nationalversammlung im August 1789?",["Den Code civil","Die Erklärung der Menschen- und Bürgerrechte","Die Verfassung von 1791","Den Ballhausschwur"],1,"Die Erklärung vom 26. August 1789 formulierte Freiheit, Gleichheit vor dem Gesetz und Volkssouveränität. Der Code civil folgte erst 1804 unter Napoleon."],
+["Welches Jahr gilt traditionell als Ende des Weströmischen Reiches?",["395","410","476","1453"],2,"476 setzte der germanische Heerführer Odoaker den letzten Kaiser Romulus Augustulus ab. 395 wurde das Reich geteilt, 410 plünderten die Westgoten Rom, 1453 fiel Ostrom."],
+["Wer war Reichskanzler, als 1923 die Rentenmark die Hyperinflation beendete?",["Heinrich Brüning","Friedrich Ebert","Gustav Stresemann","Walther Rathenau"],2,"Stresemann war im Herbst 1923 nur gut hundert Tage Kanzler, prägte die Weimarer Außenpolitik danach aber als Außenminister. Brüning regierte erst ab 1930, Ebert war Reichspräsident."],
+["Welches geheime Zugeständnis machten die USA zum Ende der Kubakrise 1962?",["Den Abzug ihrer Truppen aus West-Berlin","Gar keines – die Sowjetunion gab bedingungslos nach","Die Anerkennung der DDR","Den Abzug der Jupiter-Raketen aus der Türkei"],3,"Öffentlich sagten die USA nur zu, Kuba nicht anzugreifen. Geheim vereinbart war zusätzlich der Abzug der US-Jupiter-Raketen aus der Türkei. Deshalb galt Chruschtschow lange als alleiniger Verlierer der Krise."]
+]},
+{id:"pol",name:"Politik & Gesellschaft",tag:"Grundgesetz, EU, politische Theorie",q:[
+["Welcher Kanzler kam 1982 durch ein konstruktives Misstrauensvotum ins Amt?",["Helmut Kohl","Willy Brandt","Helmut Schmidt","Gerhard Schröder"],0,"Kohl löste Helmut Schmidt ab, nachdem die FDP die Koalition verlassen hatte. 1972 war Rainer Barzel mit demselben Versuch gegen Brandt knapp gescheitert."],
+["Welcher Artikel des Grundgesetzes enthält die „Ewigkeitsklausel“?",["Art. 1 GG","Art. 20 GG","Art. 79 Abs. 3 GG","Art. 146 GG"],2,"Art. 79 Abs. 3 verbietet Änderungen, die die Gliederung in Länder oder die Grundsätze aus Art. 1 und 20 berühren. Diese Artikel sind also geschützt, die Klausel selbst steht in Art. 79."],
+["Wer beschrieb in „Vom Geist der Gesetze“ (1748) die Gewaltenteilung?",["John Locke","Montesquieu","Jean-Jacques Rousseau","Voltaire"],1,"Montesquieu unterschied gesetzgebende, ausführende und richterliche Gewalt. Locke hatte zuvor schon Legislative und Exekutive getrennt, Rousseau schrieb den „Gesellschaftsvertrag“."],
+["Mit welchem Vertrag wurde 1992 die Europäische Union gegründet?",["Vertrag von Rom","Vertrag von Lissabon","Vertrag von Nizza","Vertrag von Maastricht"],3,"Maastricht schuf die EU und legte den Weg zur Währungsunion fest. Rom (1957) gründete die EWG, Lissabon (2007) reformierte die EU."],
+["Wie viele nichtständige Mitglieder hat der UN-Sicherheitsrat?",["5","10","15","20"],1,"Zehn nichtständige Mitglieder werden für zwei Jahre gewählt, dazu kommen fünf ständige mit Vetorecht – zusammen 15."],
+["Welches Gremium wählt den deutschen Bundespräsidenten?",["Der Bundestag","Der Bundesrat","Die Bundesversammlung","Das Volk direkt"],2,"Die Bundesversammlung besteht aus allen Bundestagsabgeordneten und ebenso vielen Delegierten der Landesparlamente. Sie tritt nur für diese Wahl zusammen."],
+["Welche Sozialversicherung führte Bismarck als erste ein?",["Krankenversicherung (1883)","Rentenversicherung (1889)","Arbeitslosenversicherung (1927)","Unfallversicherung (1884)"],0,"Bismarck wollte die Arbeiterschaft an den Staat binden und der Sozialdemokratie das Wasser abgraben. Die Arbeitslosenversicherung kam erst 1927 in der Weimarer Republik."],
+["Was bezeichnet „Gerrymandering“?",["Stimmenkauf vor Wahlen","Den Zuschnitt von Wahlkreisen zum eigenen Vorteil","Das Blockieren von Gesetzen durch Dauerreden","Den Wechsel von Abgeordneten in eine andere Partei"],1,"Benannt nach Gouverneur Elbridge Gerry, dessen Wahlkreis 1812 wie ein Salamander aussah. Dauerreden heißt Filibuster."]
+]},
+{id:"wirt",name:"Wirtschaft",tag:"Theorien, Geldsystem, Krisen",q:[
+["Wer begründete 1817 die Theorie der komparativen Kostenvorteile?",["Adam Smith","David Ricardo","John Maynard Keynes","Eli Heckscher"],1,"Ricardos Beispiel: England und Portugal mit Tuch und Wein. Handel lohnt sich selbst dann, wenn ein Land alles günstiger herstellt. Smith vertrat die absoluten Kostenvorteile."],
+["Welcher US-Präsident beendete 1971 die Goldbindung des Dollars?",["John F. Kennedy","Ronald Reagan","Richard Nixon","Jimmy Carter"],2,"Mit dem „Nixon-Schock“ endete faktisch das Bretton-Woods-System fester Wechselkurse, das seit 1944 galt."],
+["Was bezeichnet „Stagflation“?",["Sinkende Preise bei Wachstum","Stagnierende Wirtschaft bei hoher Inflation","Stabile Preise bei Vollbeschäftigung","Eine Blase am Aktienmarkt"],1,"Typisch für die Ölkrisen der 1970er. Sie war ein Problem für die keynesianische Politik, weil Nachfrageförderung die Inflation weiter anheizt."],
+["Was empfiehlt die keynesianische Theorie in einer Rezession?",["Steuern erhöhen, um den Haushalt auszugleichen","Den Staat möglichst heraushalten","Die Geldmenge stark verknappen","Staatsausgaben erhöhen, um die Nachfrage zu stützen"],3,"Antizyklische Fiskalpolitik: In der Krise gibt der Staat mehr aus, im Aufschwung spart er. Monetaristen wie Milton Friedman setzten stattdessen auf eine regelgebundene Geldpolitik."],
+["Welches Inflationsziel verfolgt die EZB seit ihrer Strategieüberprüfung 2021?",["Unter, aber nahe 2 %","Genau 0 %","2 % mittelfristig, symmetrisch","3 % jährlich"],2,"Symmetrisch heißt: Ein Unterschreiten gilt als genauso unerwünscht wie ein Überschreiten. Vorher lautete die Formel „unter, aber nahe 2 %“."],
+["Was misst der Gini-Koeffizient?",["Die Ungleichheit der Einkommens- oder Vermögensverteilung","Die Staatsverschuldung im Verhältnis zum BIP","Die Arbeitsproduktivität","Die Kaufkraft einer Währung"],0,"0 bedeutet völlige Gleichverteilung, 1 (oder 100) bedeutet, dass einer alles besitzt."],
+["Was ist eine Pigou-Steuer?",["Eine Steuer auf Luxusgüter","Eine Steuer auf Kapitalerträge","Eine Steuer auf Erbschaften","Eine Steuer auf negative externe Effekte, z. B. CO₂"],3,"Arthur Pigou schlug vor, Schäden für Dritte einzupreisen. Die CO₂-Bepreisung folgt dieser Idee."],
+["Wann meldete die Investmentbank Lehman Brothers Insolvenz an?",["Oktober 1987","September 2008","März 2000","Mai 2010"],1,"Am 15. September 2008 – der Höhepunkt der Finanzkrise. 1987 war der „Schwarze Montag“, 2000 platzte die Dotcom-Blase."]
+]},
+{id:"phil",name:"Philosophie & Ethik",tag:"Große Denker und Gedankenexperimente",q:[
+["Von wem stammt: „Handle nur nach derjenigen Maxime, durch die du zugleich wollen kannst, dass sie ein allgemeines Gesetz werde“?",["Hegel","Kant","Aristoteles","Nietzsche"],1,"Der kategorische Imperativ aus Kants „Grundlegung zur Metaphysik der Sitten“ (1785). Er beurteilt Handlungen nach ihrer Maxime, nicht nach den Folgen."],
+["Mit welchem Denker verbindet man „das größte Glück der größten Zahl“?",["Jeremy Bentham","Immanuel Kant","Thomas Hobbes","Søren Kierkegaard"],0,"Bentham begründete den Utilitarismus, John Stuart Mill entwickelte ihn weiter und unterschied „höhere“ und „niedere“ Freuden."],
+["In welchem Werk steht Platons Höhlengleichnis?",["Symposion","Apologie","Politeia","Phaidon"],2,"In der „Politeia“ (Der Staat) beschreibt Platon Gefangene, die nur Schatten sehen und sie für die Wirklichkeit halten."],
+["Wer schrieb: „Der Mensch ist zur Freiheit verurteilt“?",["Albert Camus","Jean-Paul Sartre","Martin Heidegger","Simone de Beauvoir"],1,"Sartres Existenzialismus: Es gibt kein vorgegebenes Wesen des Menschen, er muss sich durch seine Entscheidungen selbst entwerfen – und trägt dafür die Verantwortung."],
+["Wie beschreibt Hobbes im „Leviathan“ (1651) den Naturzustand?",["Als friedliches Paradies","Als Krieg aller gegen alle","Als Herrschaft der Vernunft","Als Urkommunismus"],1,"Ohne starken Staat sei das Leben „einsam, armselig, ekelhaft, tierisch und kurz“. Daraus begründet Hobbes den Gesellschaftsvertrag. Rousseau sah den Naturzustand viel positiver."],
+["Was ist John Rawls’ „Schleier des Nichtwissens“?",["Eine Kritik an Wissenschaftsgläubigkeit","Ein Gedankenexperiment für gerechte Regeln, ohne die eigene Position zu kennen","Ein Begriff für Fake News","Die Grenze menschlicher Erkenntnis bei Kant"],1,"Aus „Eine Theorie der Gerechtigkeit“ (1971): Wer nicht weiß, ob er reich oder arm geboren wird, würde faire Regeln wählen."],
+["Wer brachte das Trolley-Problem 1967 in die Ethik ein?",["Peter Singer","Judith Jarvis Thomson","Philippa Foot","Michael Sandel"],2,"Philippa Foot erfand es, Judith Jarvis Thomson baute es später aus (z. B. mit der Variante, einen Mann von der Brücke zu stoßen). Heute ist es auch beim autonomen Fahren aktuell."],
+["Was ist für Aristoteles Tapferkeit?",["Die Mitte zwischen Feigheit und Tollkühnheit","Das völlige Fehlen von Angst","Gehorsam gegenüber dem Staat","Eine angeborene Eigenschaft"],0,"Aristoteles’ Lehre von der Mitte (mesotes): Tugenden liegen zwischen zwei Extremen und werden durch Übung zur Haltung."]
+]},
+{id:"geo",name:"Geografie & Länder",tag:"Länder, Flüsse, Extreme",q:[
+["Wie heißt die Hauptstadt Kasachstans?",["Almaty","Taschkent","Bischkek","Astana"],3,"Astana ist seit 1997 Hauptstadt (vorher Almaty). Sie hieß zwischenzeitlich Nur-Sultan und seit 2022 wieder Astana. Taschkent liegt in Usbekistan, Bischkek in Kirgistan."],
+["Welcher ist der längste Fluss Europas?",["Donau","Wolga","Rhein","Dnepr"],1,"Die Wolga ist rund 3.500 km lang und mündet ins Kaspische Meer. Die Donau folgt mit etwa 2.850 km."],
+["Welches ist flächenmäßig das größte Land Afrikas?",["Sudan","Demokratische Republik Kongo","Algerien","Libyen"],2,"Seit sich 2011 der Südsudan abgespalten hat, ist Algerien das größte Land Afrikas. Vorher war es der Sudan."],
+["Welches Land hat – Überseegebiete eingerechnet – die meisten Zeitzonen?",["Russland","USA","China","Frankreich"],3,"Frankreich kommt dank Gebieten von Französisch-Polynesien bis Réunion auf 12 Zeitzonen. Russland hat 11, China trotz seiner Größe nur eine."],
+["Welche Gewässer verbindet der Bosporus?",["Schwarzes Meer und Marmarameer","Mittelmeer und Rotes Meer","Ostsee und Nordsee","Marmarameer und Ägäis"],0,"Der Bosporus trennt Istanbul in einen europäischen und einen asiatischen Teil. Zwischen Marmarameer und Ägäis liegen die Dardanellen."],
+["Wo liegt der tiefste Punkt der Landoberfläche der Erde?",["Death Valley","Am Ufer des Toten Meeres","Im Danakil-Tiefland","An der Kaspischen Senke"],1,"Etwa 430 m unter dem Meeresspiegel – Tendenz sinkend, weil der Wasserspiegel jedes Jahr um rund einen Meter fällt."],
+["An wie viele Staaten grenzt Deutschland?",["7","8","9","10"],2,"Dänemark, Polen, Tschechien, Österreich, Schweiz, Frankreich, Luxemburg, Belgien und die Niederlande. Damit hat Deutschland die meisten Nachbarn in der EU."],
+["Wo liegt die Atacama, die trockenste nichtpolare Wüste der Welt?",["In Mexiko","In Namibia","In Australien","In Chile"],3,"An manchen Messstationen fiel dort über Jahrzehnte kaum messbarer Regen. Wegen der klaren Luft stehen dort große Sternwarten."]
+]},
+{id:"tech",name:"Technik & Digitales",tag:"Erfindungen, Internet, KI",q:[
+["Was besagt das Mooresche Gesetz?",["Die Rechenleistung pro Euro halbiert sich jährlich","Die Zahl der Transistoren auf einem Chip verdoppelt sich etwa alle zwei Jahre","Jedes Netzwerk wächst exponentiell","Software wird schneller langsam, als Hardware schneller wird"],1,"Gordon Moore sagte 1965 zuerst eine jährliche Verdopplung voraus und korrigierte 1975 auf etwa zwei Jahre. Inzwischen verlangsamt sich der Trend, weil man an physikalische Grenzen stößt."],
+["Wo entwickelte Tim Berners-Lee 1989 das World Wide Web?",["Am MIT","Am CERN","Bei IBM","Im ARPANET-Projekt"],1,"Am CERN bei Genf, ursprünglich zum Austausch von Forschungsdokumenten. Das Internet selbst (ARPANET) ist älter. Das Web ist ein Dienst, der darauf läuft."],
+["Was war Konrad Zuses Z3 (1941)?",["Der erste Taschenrechner","Ein Verschlüsselungsgerät","Der erste funktionsfähige programmgesteuerte Digitalrechner","Der erste Transistor"],2,"Die Z3 arbeitete binär mit Relais. Die Enigma war eine Verschlüsselungsmaschine, den Transistor erfanden die Bell Labs 1947."],
+["Wofür steht das „S“ in HTTPS?",["Secure","Server","Standard","Speed"],0,"Die Verbindung wird per TLS verschlüsselt. Das schützt vor Mitlesen, sagt aber nichts darüber, ob die Website selbst seriös ist."],
+["In welchem Jahr stellte Alan Turing das „Imitationsspiel“ vor, den späteren Turing-Test?",["1936","1950","1966","1984"],1,"In „Computing Machinery and Intelligence“ (1950). 1936 beschrieb Turing die Turingmaschine, 1966 erschien der Chatbot ELIZA."],
+["Welches Paper führte 2017 die Transformer-Architektur ein, die Basis heutiger Sprachmodelle?",["„Deep Residual Learning“","„ImageNet Classification“","„Attention Is All You Need“","„Generative Adversarial Nets“"],2,"Forscher von Google zeigten, dass „Attention“ – die Gewichtung, welche Wörter füreinander wichtig sind – ohne rekurrente Netze auskommt. Das „T“ in GPT steht für Transformer."],
+["Wo und wann entwickelte Gutenberg den Buchdruck mit beweglichen Lettern?",["Um 1450 in Mainz","Um 1520 in Wittenberg","Um 1380 in Straßburg","Um 1490 in Venedig"],0,"Um 1450 in Mainz, die Gutenberg-Bibel entstand um 1454. In China und Korea gab es bewegliche Lettern schon früher, Gutenbergs Gießverfahren machte sie aber massentauglich."],
+["Unter welchem Namen erschien 2008 das Bitcoin-Whitepaper?",["Vitalik Buterin","Hal Finney","Satoshi Nakamoto","Nick Szabo"],2,"Wer hinter dem Pseudonym steht, ist bis heute nicht sicher geklärt. Vitalik Buterin gründete später Ethereum."]
+]},
+{id:"ki",name:"KI & Arbeitsmarkt",tag:"Dein Spezialthema",spec:true,q:[
+["Welchen Anteil der US-Jobs stuften Frey und Osborne 2013 als stark automatisierungsgefährdet ein?",["Rund 9 %","Rund 14 %","Rund 47 %","Rund 80 %"],2,"Die Oxford-Studie wurde weltberühmt. Sie bewertete ganze Berufe. Spätere Studien, die einzelne Tätigkeiten betrachten, kamen auf deutlich niedrigere Werte."],
+["Warum kam eine OECD-Studie (2018) auf nur rund 14 % hochgefährdete Jobs?",["Sie untersuchte nur Deutschland","Sie betrachtete die einzelnen Tätigkeiten statt ganzer Berufe","Sie ignorierte KI und betrachtete nur Roboter","Sie nutzte ältere Daten"],1,"Innerhalb eines Berufs sind die Aufgaben sehr unterschiedlich. Wenn nur ein Teil automatisierbar ist, verändert sich der Job meist eher, als dass er verschwindet. Weitere rund 32 % der Jobs erwartete die OECD in starkem Wandel."],
+["Was beschreibt das „Polanyi-Paradox“?",["KI macht Menschen dümmer","Wir wissen mehr, als wir sagen können – implizites Wissen lässt sich schwer programmieren","Je mehr Maschinen, desto mehr Jobs","Produktivität steigt, Löhne sinken"],1,"Nach Michael Polanyi. Der Ökonom David Autor nutzte es, um zu erklären, warum Dinge wie Laufen oder Gesichter erkennen lange schwer zu automatisieren waren. Heutiges maschinelles Lernen umgeht das teilweise, weil es aus Beispielen lernt."],
+["Was meint „Job-Polarisierung“ in der Arbeitsmarktforschung?",["Mehr Streit unter Kollegen","Männer und Frauen arbeiten in getrennten Branchen","Jobs mittlerer Qualifikation mit Routineaufgaben schrumpfen, die Ränder wachsen","Jobs wandern ins Ausland ab"],2,"Seit den 1980ern beobachtet: Bürotätigkeiten und Fabrikroutine wurden automatisiert, während sowohl hochqualifizierte als auch einfache, manuelle Dienstleistungen zunahmen."],
+["Was ist laut der Studie „GPTs are GPTs“ (2023) neu an generativer KI?",["Sie betrifft vor allem einfache körperliche Arbeit","Sie betrifft stärker gut bezahlte, wissensbasierte Tätigkeiten","Sie betrifft nur die IT-Branche","Sie hat keinen messbaren Einfluss"],1,"Die Autoren schätzten, dass bei rund 80 % der US-Beschäftigten mindestens 10 % der Aufgaben betroffen sein könnten. Anders als frühere Automatisierung trifft das stark Schreib-, Analyse- und Programmierarbeit."],
+["Wer profitierte in einer bekannten Studie zu KI-Assistenten im Kundenservice (Brynjolfsson u. a., 2023) am meisten?",["Die erfahrensten Mitarbeitenden","Unerfahrene, weniger qualifizierte Mitarbeitende","Nur die Führungskräfte","Niemand – die Produktivität sank"],1,"Im Schnitt stieg die Produktivität um rund 14 %, bei Neulingen um gut ein Drittel. Die KI gab gewissermaßen das Wissen der Besten an alle weiter. Das könnte Unterschiede verringern, statt sie zu vergrößern."],
+["Wer prägte 1930 den Begriff „technologische Arbeitslosigkeit“?",["Karl Marx","Joseph Schumpeter","John Maynard Keynes","Milton Friedman"],2,"In seinem Essay „Economic Possibilities for our Grandchildren“. Keynes sah sie als Übergangsproblem und sagte voraus, dass seine Enkel nur noch etwa 15 Stunden pro Woche arbeiten würden."],
+["Wer waren die Ludditen?",["Englische Textilarbeiter, die 1811–1816 Maschinen zerstörten","Ein Silicon-Valley-Start-up","Eine Partei gegen das Internet","Französische Weber der Revolution"],0,"Sie wehrten sich gegen Webstühle, die ihre Löhne drückten. Heute steht „Luddit“ für Technikfeinde, obwohl es ihnen eigentlich um Arbeitsbedingungen ging."]
+]}
+];
+
+const TEXTS=[
+{id:"t-ki1",cat:"ki",title:"Ersetzt KI Berufe – oder Aufgaben?",min:4,body:[
+"p|Wenn über KI und Jobs gestritten wird, prallen oft zwei Zahlen aufeinander. 2013 rechneten die Oxford-Forscher Carl Benedikt Frey und Michael Osborne vor, dass knapp die Hälfte aller US-Jobs in den nächsten Jahrzehnten automatisiert werden könnte. Wenige Jahre später kam eine OECD-Studie für die Industrieländer nur auf rund 14 Prozent. Beide haben sauber gerechnet – sie haben aber unterschiedliche Fragen gestellt.",
+"h|Der Unterschied: Beruf oder Tätigkeit",
+"p|Frey und Osborne fragten, ob ein ganzer Beruf automatisierbar ist. Ein Beruf besteht aber aus vielen Aufgaben. Eine Steuerberaterin tippt Belege ab, prüft Sonderfälle und berät Mandanten, die nervös sind. Das Abtippen kann eine Maschine übernehmen, das Gespräch kaum. Die OECD sah sich deshalb einzelne Tätigkeiten an. Ihr Ergebnis: Viel häufiger als zu verschwinden, verändern sich Jobs. Etwa ein Drittel der Arbeitsplätze erwartete sie in starkem Wandel.",
+"h|Routine wird automatisiert, nicht „einfach“",
+"p|Der MIT-Ökonom David Autor hat gezeigt, dass Computer seit den 1980ern vor allem Routineaufgaben übernommen haben: Tätigkeiten, die sich in klare Regeln fassen lassen, etwa Buchhaltung oder Fließbandarbeit. Diese Jobs lagen oft in der Mitte der Lohnverteilung. Gleichzeitig wuchsen gut bezahlte analytische Berufe und schlechter bezahlte Dienstleistungen wie Pflege oder Gastronomie. Forscher nennen das Job-Polarisierung.",
+"p|Lange galt dabei das Polanyi-Paradox: Wir können vieles, was wir nicht erklären können – etwa einen Witz verstehen oder ein Gesicht erkennen. Was man nicht als Regel aufschreiben kann, kann man nicht programmieren. Maschinelles Lernen umgeht diese Grenze teilweise, weil es aus Beispielen lernt statt aus Regeln. Genau deshalb ist die aktuelle Welle anders.",
+"h|Was generative KI verschiebt",
+"p|Sprachmodelle können schreiben, zusammenfassen und programmieren, also gerade die kognitiven Aufgaben, die bisher als sicher galten. Eine Studie von 2023 schätzte, dass bei rund 80 Prozent der US-Beschäftigten mindestens ein Zehntel der Aufgaben betroffen sein könnte, am stärksten in gut bezahlten Bürojobs. „Betroffen“ heißt dabei: Die KI könnte die Arbeit beschleunigen. Ob Stellen wegfallen oder Menschen mehr schaffen, entscheidet sich erst in Unternehmen, Märkten und der Politik.",
+"b|Merke|Automatisierung trifft Aufgaben, nicht Berufe.;Routine ist gefährdet, egal ob körperlich oder geistig.;Generative KI erreicht erstmals stark die Wissensarbeit.;Ob ein Job verschwindet oder sich verändert, hängt davon ab, wie viele seiner Aufgaben übernommen werden können."
+]},
+{id:"t-ki2",cat:"ki",title:"Die alte Angst vor der Maschine",min:4,body:[
+"p|Die Sorge, Technik könnte Arbeit vernichten, ist viel älter als der Computer. Zwischen 1811 und 1816 zogen englische Textilarbeiter nachts los und zerschlugen mechanische Webstühle. Sie nannten sich nach einem erfundenen Anführer, „General Ludd“. Ihnen ging es weniger um Technik an sich als um ihre Löhne: Die Maschinen machten gelernte Handwerker durch billigere Hilfskräfte ersetzbar. Der Staat schlug den Aufstand mit Militär nieder.",
+"h|Keynes’ Prognose",
+"p|1930, mitten in der Weltwirtschaftskrise, schrieb John Maynard Keynes einen Essay über die „wirtschaftlichen Möglichkeiten unserer Enkel“. Darin taucht der Begriff technologische Arbeitslosigkeit auf: Arbeit werde schneller eingespart, als neue Verwendungen dafür entstehen. Keynes hielt das aber für ein vorübergehendes Problem. Er sagte voraus, dass seine Enkel nur noch rund 15 Stunden pro Woche arbeiten würden. Die Produktivität ist tatsächlich enorm gestiegen, doch statt mehr Freizeit wählten Gesellschaften überwiegend mehr Konsum.",
+"h|Warum die Arbeit bisher nie ausging",
+"p|Historisch hat Technik immer Jobs vernichtet und gleichzeitig neue geschaffen. 1900 arbeitete in Deutschland rund ein Drittel der Erwerbstätigen in der Landwirtschaft, heute ist es nur noch ein kleiner Bruchteil. Trotzdem ist die Zahl der Beschäftigten insgesamt gestiegen. Ökonomen nennen dafür drei Gründe: Wenn etwas billiger wird, kaufen Menschen mehr davon. Durch höhere Produktivität steigen die Einkommen, die woanders ausgegeben werden. Und es entstehen völlig neue Berufe – Webdesigner gab es 1990 noch nicht.",
+"p|Der Übergang war aber oft schmerzhaft. Die Ludditen fanden keine besseren Jobs, erst ihre Kinder profitierten. Entscheidend ist also nicht nur, ob am Ende genug Arbeit da ist, sondern wer die Kosten des Wandels trägt.",
+"h|Ist es diesmal anders?",
+"p|Optimisten verweisen auf erste Studien: In einem Callcenter steigerte ein KI-Assistent die Produktivität besonders bei Neulingen um rund ein Drittel. Er gab gewissermaßen das Wissen der Besten an alle weiter. Skeptiker wie der Ökonom Daron Acemoglu warnen dagegen, dass Firmen KI vor allem zum Ersetzen statt zum Unterstützen einsetzen könnten. Das sei keine Naturgesetzlichkeit, sondern eine Entscheidung. Die Frage, ob KI Menschen ergänzt (Augmentation) oder ersetzt (Automation), ist damit auch eine politische.",
+"b|Zum Weiterdenken|Welche Aufgaben in einem Beruf, der dich interessiert, könnte KI übernehmen – und welche nicht?;Was hätte den Ludditen damals geholfen?;Sollte der Staat steuern, ob KI eher ergänzt oder ersetzt?"
+]},
+{id:"t-gesch",cat:"gesch",title:"1648: Wie der Westfälische Frieden die Staatenwelt erfand",min:3,body:[
+"p|Der Dreißigjährige Krieg verwüstete Mitteleuropa wie kaum ein Ereignis davor. In manchen Regionen starb mehr als ein Drittel der Bevölkerung durch Kämpfe, Hunger und Seuchen. Was 1618 als Konflikt zwischen katholischen und protestantischen Ständen in Böhmen begann, wurde zu einem europäischen Machtkampf, in dem auch Schweden und das katholische Frankreich mitmischten – Frankreich sogar auf protestantischer Seite.",
+"h|Verhandeln in zwei Städten",
+"p|Ab 1643 verhandelten Gesandte jahrelang in Münster und Osnabrück. Es war einer der ersten großen Friedenskongresse der Geschichte. Die beiden Städte wurden gewählt, damit katholische und protestantische Parteien nicht am selben Tisch sitzen mussten. 1648 wurden die Verträge unterzeichnet.",
+"h|Was sich änderte",
+"p|Die Reichsstände erhielten weitgehende Eigenständigkeit, das Heilige Römische Reich wurde zu einem lockeren Verbund. Neben Katholiken und Lutheranern wurden nun auch die Reformierten anerkannt. Die Schweiz und die Niederlande schieden endgültig aus dem Reich aus. Schweden und Frankreich gewannen Gebiete.",
+"p|Langfristig gilt 1648 als Geburtsstunde des „Westfälischen Systems“: Staaten sind souverän, gleichberechtigt und mischen sich nicht in die inneren Angelegenheiten anderer ein. Historiker weisen darauf hin, dass diese Idee eher später in den Frieden hineingelesen wurde, als dass sie dort wörtlich steht. Doch das Prinzip prägt bis heute das Völkerrecht – und die Debatte, wann die Weltgemeinschaft trotzdem eingreifen darf.",
+"b|Merke|1618–1648, Frieden von Münster und Osnabrück.;Gleichberechtigung dreier Konfessionen.;Grundlage für staatliche Souveränität und Nichteinmischung."
+]},
+{id:"t-pol",cat:"pol",title:"Warum ein Kanzler so schwer zu stürzen ist",min:3,body:[
+"p|In der Weimarer Republik wechselten die Regierungen im Schnitt etwa alle acht Monate. Ein Grund: Der Reichstag konnte Kanzler und Minister durch ein einfaches Misstrauensvotum stürzen, auch wenn sich die Gegner untereinander auf nichts einigen konnten. Radikale Parteien von links und rechts konnten so gemeinsam Regierungen zu Fall bringen, ohne selbst eine Alternative anzubieten.",
+"h|Die Lehre im Grundgesetz",
+"p|Die Mütter und Väter des Grundgesetzes zogen daraus eine Konsequenz. Nach Artikel 67 kann der Bundestag dem Kanzler das Misstrauen nur aussprechen, indem er mit absoluter Mehrheit gleichzeitig einen Nachfolger wählt. Man nennt das konstruktives Misstrauensvotum: Wer stürzen will, muss eine Mehrheit für etwas Neues haben, nicht nur gegen das Alte.",
+"p|Das hat bisher erst zweimal wirklich eine Rolle gespielt. 1972 versuchte Rainer Barzel, Willy Brandt abzulösen, und scheiterte überraschend knapp – später wurde bekannt, dass mindestens ein Abgeordneter von der Stasi bestochen worden war. 1982 klappte es: Die FDP wechselte die Seiten, und Helmut Kohl löste Helmut Schmidt ab.",
+"h|Die andere Richtung: die Vertrauensfrage",
+"p|Der Kanzler kann umgekehrt nach Artikel 68 die Vertrauensfrage stellen. Verliert er, kann der Bundespräsident den Bundestag auflösen. Mehrfach wurde sie bewusst verloren, um Neuwahlen herbeizuführen, weil das Grundgesetz kein Selbstauflösungsrecht des Parlaments kennt. Das Bundesverfassungsgericht hat dieses Vorgehen geduldet, aber an Bedingungen geknüpft.",
+"b|Merke|Art. 67 GG: Sturz nur mit Wahl eines Nachfolgers.;Erfolgreich bisher nur 1982 (Kohl).;Ziel: stabile Regierungen, Lehre aus Weimar."
+]},
+{id:"t-wirt",cat:"wirt",title:"Bretton Woods: Aufstieg und Ende einer Weltwährungsordnung",min:3,body:[
+"p|Im Juli 1944, noch vor Kriegsende, trafen sich Delegierte aus 44 Ländern in einem Hotel in Bretton Woods, New Hampshire. Sie wollten verhindern, was in den 1930ern passiert war: Länder hatten ihre Währungen abgewertet und Zölle erhöht, um sich gegenseitig Exporte abzujagen. Das hatte die Weltwirtschaftskrise verschärft.",
+"h|Das System",
+"p|Der US-Dollar wurde an Gold gebunden: 35 Dollar pro Feinunze. Alle anderen Währungen hatten feste, nur in Ausnahmen veränderbare Kurse zum Dollar. Zur Absicherung wurden zwei Institutionen gegründet, die es bis heute gibt: der Internationale Währungsfonds (IWF) für Länder mit Zahlungsproblemen und die Weltbank für Wiederaufbau und Entwicklung. John Maynard Keynes verhandelte für Großbritannien und wollte eine eigene Weltwährung, den „Bancor“ – er setzte sich gegen die USA nicht durch.",
+"h|Warum es zerbrach",
+"p|Das System hatte einen eingebauten Widerspruch, das Triffin-Dilemma: Die Welt brauchte immer mehr Dollar für den wachsenden Handel. Je mehr Dollar aber im Umlauf waren, desto weniger glaubhaft war, dass die USA alle in Gold eintauschen könnten. Durch den Vietnamkrieg und steigende Staatsausgaben verschärfte sich das Problem. Im August 1971 schloss Präsident Nixon das „Goldfenster“. 1973 gingen die großen Währungen zu flexiblen Kursen über.",
+"p|Die Rolle des Dollars als Weltreservewährung hat das Ende überlebt. Bis heute wird ein großer Teil des Welthandels in Dollar abgerechnet – eine Machtposition, über deren Zukunft Ökonomen immer wieder streiten.",
+"b|Merke|1944: feste Wechselkurse, Dollar an Gold gebunden.;Gründung von IWF und Weltbank.;1971 „Nixon-Schock“, ab 1973 flexible Kurse."
+]},
+{id:"t-phil",cat:"phil",title:"Rawls: Gerechtigkeit hinter dem Schleier",min:3,body:[
+"p|Stell dir vor, du sollst die Regeln für eine Gesellschaft entwerfen – aber du weißt nicht, wer du darin sein wirst. Ob du reich oder arm geboren wirst, welches Geschlecht, welche Talente, welche Religion du hast. Diese Situation nannte der amerikanische Philosoph John Rawls in seinem Buch „Eine Theorie der Gerechtigkeit“ (1971) den Urzustand. Du stehst hinter einem Schleier des Nichtwissens.",
+"h|Was man dort wählen würde",
+"p|Rawls argumentiert, dass vernünftige Menschen in dieser Lage zwei Grundsätze wählen würden. Erstens: Jeder bekommt die gleichen Grundfreiheiten, etwa Meinungs- und Religionsfreiheit. Zweitens: Ungleichheiten sind nur erlaubt, wenn alle die gleichen Chancen auf Ämter haben und wenn die Ungleichheit den am schlechtesten Gestellten nützt. Das heißt Differenzprinzip. Ein Arzt darf also mehr verdienen, wenn das dazu führt, dass auch die Ärmsten besser versorgt sind.",
+"h|Die Kritik",
+"p|Robert Nozick, ein Kollege in Harvard, widersprach: Gerecht sei eine Verteilung, wenn sie durch freiwilligen Tausch entstanden ist. Umverteilung durch Steuern greife in das Eigentum ein. Kommunitaristen wie Michael Sandel kritisierten, dass Rawls’ Menschen ohne Herkunft, Gemeinschaft und Werte gedacht sind – so existiere niemand. Utilitaristen wiederum fragen, warum man nur auf die Schwächsten schauen sollte statt auf das Gesamtwohl.",
+"p|Trotzdem gehört der Schleier des Nichtwissens zu den einflussreichsten Gedankenexperimenten des 20. Jahrhunderts. Er ist ein praktischer Test: Würdest du einer Regel auch zustimmen, wenn du auf der Verliererseite landen könntest?",
+"b|Merke|Urzustand und Schleier des Nichtwissens.;Gleiche Freiheiten plus Differenzprinzip.;Gegenspieler: Nozick (libertär), Sandel (kommunitaristisch)."
+]},
+{id:"t-geo",cat:"geo",title:"Warum so viele Grenzen in Afrika schnurgerade sind",min:3,body:[
+"p|Wer eine Karte Afrikas betrachtet, sieht auffällig viele gerade Linien, etwa zwischen Ägypten und Libyen oder quer durch die Sahara. Natürliche Grenzen wie Flüsse und Gebirge verlaufen nie so. Diese Linien wurden am Schreibtisch gezogen, und zwar überwiegend von europäischen Kolonialmächten.",
+"h|Die Berliner Konferenz",
+"p|1884/85 lud Bismarck die europäischen Mächte nach Berlin ein. Oft heißt es, dort sei Afrika aufgeteilt worden. Genauer: Die Konferenz legte Regeln fest, wie Ansprüche auf Gebiete anerkannt werden – etwa durch tatsächliche Kontrolle und Benachrichtigung der anderen Mächte. Afrikaner waren nicht eingeladen. Danach beschleunigte sich der „Wettlauf um Afrika“. Die konkreten Grenzen legten die Kolonialmächte in den folgenden Jahrzehnten meist in Verträgen untereinander fest, oft entlang von Längen- und Breitengraden, weil das Innere des Kontinents kaum vermessen war.",
+"h|Die Folgen",
+"p|So wurden Völker getrennt, etwa die Somali auf mehrere Staaten, und Gruppen mit langer Rivalität in einen Staat gesteckt. Als die meisten Länder um 1960 unabhängig wurden, stand die Frage im Raum, ob man die Grenzen neu ziehen solle. Die Organisation für Afrikanische Einheit entschied 1964 in Kairo: Die kolonialen Grenzen bleiben bestehen. Die Sorge war, dass jede Änderung eine Kettenreaktion von Kriegen auslösen würde.",
+"p|Diese Entscheidung hat viele Konflikte verhindert, aber nicht alle. Die Abspaltung Eritreas von Äthiopien (1993) und des Südsudans vom Sudan (2011) sind seltene Ausnahmen, bei denen neue Staaten entstanden.",
+"b|Merke|Berliner Konferenz 1884/85: Regeln für Kolonialansprüche.;Viele Grenzen entlang von Längen- und Breitengraden.;1964: Afrikanische Staaten behalten die kolonialen Grenzen."
+]},
+{id:"t-tech",cat:"tech",title:"Wie ein Sprachmodell eigentlich funktioniert",min:4,body:[
+"p|Chatbots wirken, als würden sie denken. Technisch machen sie aber zunächst etwas erstaunlich Einfaches: Sie sagen das nächste Wortstück voraus. Ein Sprachmodell zerlegt Text in Tokens, das sind Wörter oder Wortteile. Bei jedem Schritt berechnet es, welches Token wie wahrscheinlich als Nächstes kommt, wählt eins aus, hängt es an und wiederholt das Ganze.",
+"h|Lernen aus riesigen Textmengen",
+"p|Im Training liest das Modell enorme Mengen Text und rät immer wieder das nächste Token. Liegt es daneben, werden Milliarden interner Zahlen – die Parameter – ein winziges Stück angepasst. Um gut vorherzusagen, muss das Modell nebenbei viel über Grammatik, Fakten und Zusammenhänge lernen. Niemand programmiert ihm diese Regeln ein.",
+"h|Der Trick: Attention",
+"p|Der Durchbruch kam 2017 mit der Transformer-Architektur aus dem Paper „Attention Is All You Need“. Der Attention-Mechanismus lässt das Modell bei jedem Wort abwägen, welche anderen Wörter im Text dafür gerade wichtig sind. Im Satz „Die Bank war voll, weil sie Zinsen senkte“ erkennt es so, dass „sie“ sich auf die Bank als Geldinstitut bezieht. Weil Transformer viele Wörter parallel verarbeiten, lassen sie sich auf riesigen Rechenclustern trainieren.",
+"h|Vom Textvervollständiger zum Assistenten",
+"p|Ein reines Vorhersagemodell würde auf eine Frage manchmal mit weiteren Fragen antworten. In einer zweiten Trainingsphase lernt es deshalb mit Beispielen und menschlichem Feedback, hilfreiche Antworten zu geben – das Verfahren heißt Reinforcement Learning from Human Feedback (RLHF).",
+"p|Daraus erklärt sich auch die bekannteste Schwäche: Halluzinationen. Das Modell erzeugt plausibel klingenden Text, und plausibel ist nicht immer wahr. Deshalb sollte man wichtige Fakten aus KI-Antworten immer überprüfen.",
+"b|Merke|Grundprinzip: das nächste Token vorhersagen.;Transformer und Attention seit 2017.;Feinschliff durch menschliches Feedback (RLHF).;Plausibel ist nicht automatisch wahr."
+]}
+];
+
+const $=id=>document.getElementById(id);
+const app=$("app");
+let store={best:{},read:{}};
+try{store=Object.assign(store,JSON.parse(localStorage.getItem("aw-store")||"{}"))}catch(e){}
+const save=()=>{try{localStorage.setItem("aw-store",JSON.stringify(store))}catch(e){}};
+let tab="quiz",run=null,openText=null;
+
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const catById=id=>CATS.find(c=>c.id===id);
+
+function stats(){
+  const played=Object.keys(store.best).length;
+  const tot=CATS.reduce((s,c)=>s+c.q.length,0);
+  const right=Object.entries(store.best).filter(([k])=>k!=="mix").reduce((s,[,v])=>s+v,0);
+  const read=Object.keys(store.read).length;
+  $("stats").innerHTML=`<div><b>${right}/${tot}</b><span>Bestwerte richtig</span></div><div><b>${played}</b><span>Quizze gespielt</span></div><div><b>${read}/${TEXTS.length}</b><span>Texte gelesen</span></div>`;
+}
+
+function setTab(t){
+  tab=t;run=null;openText=null;
+  $("tab-quiz").setAttribute("aria-selected",t==="quiz");
+  $("tab-read").setAttribute("aria-selected",t==="read");
+  render();
+}
+
+function render(){
+  stats();
+  if(run)return renderRun();
+  if(openText)return renderText();
+  if(tab==="quiz")return renderQuizList();
+  renderTextList();
+}
+
+function renderQuizList(){
+  const card=c=>{const b=store.best[c.id];const pct=b!=null?Math.round(b/c.q.length*100):0;
+    return `<button class="card${c.spec?" spec":""}" data-q="${c.id}"><span class="tag">${c.tag}</span><h3>${c.name}</h3><span class="tag">${c.q.length} Fragen · Fortgeschritten</span><span class="foot"><span class="bar"><i style="width:${pct}%"></i></span>${b!=null?`Bestwert ${b}/${c.q.length}`:"Noch offen"}</span></button>`};
+  const spec=CATS.filter(c=>c.spec),rest=CATS.filter(c=>!c.spec);
+  const mb=store.best.mix;
+  app.innerHTML=`<h2 class="sec">Dein Spezialthema</h2><div class="grid">${spec.map(card).join("")}
+  <button class="card mix" data-q="mix"><span class="tag">Aus allen Themen</span><h3>Gemischtes Quiz</h3><span class="tag">10 zufällige Fragen, jedes Mal neu</span><span class="foot"><span></span>${mb!=null?`Bestwert ${mb}/10`:"Noch offen"}</span></button></div>
+  <h2 class="sec">Themen</h2><div class="grid">${rest.map(card).join("")}</div>`;
+  app.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>startQuiz(b.dataset.q));
+}
+
+function startQuiz(id){
+  let qs,name;
+  if(id==="mix"){qs=shuffle(CATS.flatMap(c=>c.q.map(q=>({q,cat:c.name})))).slice(0,10);name="Gemischtes Quiz"}
+  else{const c=catById(id);qs=shuffle(c.q.map(q=>({q,cat:c.name})));name=c.name}
+  run={id,name,items:qs.map(({q,cat})=>{const order=shuffle([0,1,2,3]);return{text:q[0],opts:order.map(i=>q[1][i]),right:order.indexOf(q[2]),expl:q[3],cat}}),i:0,ans:[]};
+  render();window.scrollTo(0,0);
+}
+
+function renderRun(){
+  const r=run;
+  if(r.i>=r.items.length)return renderResult();
+  const it=r.items[r.i],a=r.ans[r.i];
+  const prog=r.items.map((_,k)=>`<i class="${k<r.ans.length?(r.ans[k]===r.items[k].right?"r":"w"):k===r.i?"c":""}"></i>`).join("");
+  app.innerHTML=`<div class="qhead"><button class="back" id="quit">← Zur Übersicht</button><span class="tag">${r.name} · Frage ${r.i+1} von ${r.items.length}${r.id==="mix"?" · "+it.cat:""}</span></div>
+  <div class="prog">${prog}</div><p class="q">${it.text}</p>
+  <div class="opts">${it.opts.map((o,k)=>`<button class="opt${a!=null?(k===it.right?" right":k===a?" wrong":""):""}" data-k="${k}" ${a!=null?"disabled":""}>${o}</button>`).join("")}</div>
+  ${a!=null?`<div class="expl"><b>${a===it.right?"Richtig.":"Leider falsch."}</b> ${it.expl}</div><button class="next" id="next">${r.i+1<r.items.length?"Nächste Frage":"Ergebnis ansehen"}</button>`:""}`;
+  $("quit").onclick=()=>{run=null;render()};
+  app.querySelectorAll(".opt:not(:disabled)").forEach(b=>b.onclick=()=>{r.ans[r.i]=+b.dataset.k;render();$("next")?.focus()});
+  $("next")&&($("next").onclick=()=>{r.i++;render();window.scrollTo(0,0)});
+}
+
+function renderResult(){
+  const r=run,n=r.items.length,score=r.ans.filter((a,k)=>a===r.items[k].right).length;
+  if(!r.saved){if(store.best[r.id]==null||score>store.best[r.id])store.best[r.id]=score;save();r.saved=true}
+  const msg=score===n?"Perfekt – alles gewusst.":score>=n*0.75?"Stark, da sitzt viel.":score>=n*0.5?"Solide Basis, mit Luft nach oben.":"Gute Gelegenheit zum Dazulernen.";
+  const rel=TEXTS.filter(t=>t.cat===r.id);
+  stats();
+  app.innerHTML=`<div class="qhead"><button class="back" id="quit">← Zur Übersicht</button><span class="tag">${r.name}</span></div>
+  <div class="score">${score}/${n}</div><p>${msg} Bestwert: ${store.best[r.id]}/${n}</p>
+  <div class="row"><button class="next" id="again">Nochmal spielen</button>${rel.map(t=>`<button class="ghost" data-t="${t.id}">Lesen: ${t.title}</button>`).join("")}</div>
+  <h2 class="sec">Auflösung</h2><div class="review">${r.items.map((it,k)=>`<div class="${r.ans[k]===it.right?"":"w"}"><b>${it.text}</b><small>Richtig: ${it.opts[it.right]}${r.ans[k]!==it.right?" · Deine Antwort: "+it.opts[r.ans[k]]:""}</small></div>`).join("")}</div>`;
+  $("quit").onclick=()=>{run=null;render()};
+  $("again").onclick=()=>startQuiz(r.id);
+  app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{tab="read";$("tab-quiz").setAttribute("aria-selected",false);$("tab-read").setAttribute("aria-selected",true);run=null;openText=b.dataset.t;render();window.scrollTo(0,0)});
+}
+
+function renderTextList(){
+  const groups=CATS.map(c=>({c,ts:TEXTS.filter(t=>t.cat===c.id)})).filter(g=>g.ts.length);
+  app.innerHTML=groups.map(g=>`<h2 class="sec">${g.c.name}</h2><div class="list">${g.ts.map(t=>`<button class="item" data-t="${t.id}"><span class="chk${store.read[t.id]?" on":""}">${store.read[t.id]?"✓":""}</span><span class="t"><b>${t.title}</b><span>${t.min} Min. Lesezeit${store.read[t.id]?" · gelesen":""}</span></span></button>`).join("")}</div>`).join("")
+  +`<p class="note">Die Texte sind kompakte Einführungen. Für Referate oder Klausuren lohnt sich der Blick in eine zweite Quelle.</p>`;
+  app.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{openText=b.dataset.t;render();window.scrollTo(0,0)});
+}
+
+function renderText(){
+  const t=TEXTS.find(x=>x.id===openText),c=catById(t.cat);
+  const html=t.body.map(l=>{const [k,...rest]=l.split("|");const s=rest.join("|");
+    if(k==="h")return `<h3>${s}</h3>`;
+    if(k==="b"){const [title,items]=s.split("|");return `<div class="box"><b>${title}</b><ul>${items.split(";").map(i=>`<li>${i}</li>`).join("")}</ul></div>`}
+    return `<p>${s}</p>`}).join("");
+  app.innerHTML=`<button class="back" id="quit">← Alle Texte</button><article><h2>${t.title}</h2><div class="meta">${c.name} · ${t.min} Min. Lesezeit</div>${html}
+  <div class="row"><button class="next" id="mark">${store.read[t.id]?"✓ Gelesen":"Als gelesen markieren"}</button><button class="ghost" id="toquiz">Quiz: ${c.name}</button></div></article>`;
+  $("quit").onclick=()=>{openText=null;render()};
+  $("mark").onclick=()=>{if(store.read[t.id])delete store.read[t.id];else store.read[t.id]=1;save();render()};
+  $("toquiz").onclick=()=>{tab="quiz";$("tab-quiz").setAttribute("aria-selected",true);$("tab-read").setAttribute("aria-selected",false);openText=null;startQuiz(c.id)};
+}
+
+$("tab-quiz").onclick=()=>setTab("quiz");
+$("tab-read").onclick=()=>setTab("read");
+
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
